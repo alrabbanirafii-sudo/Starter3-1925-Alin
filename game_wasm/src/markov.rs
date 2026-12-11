@@ -7,15 +7,27 @@ pub fn advance<const N: usize>(
     distribution: Distribution<N>,
     transition: Transition<N>,
 ) -> Distribution<N> {
-    let _ = (distribution, transition);
-    todo!("Implement the matrix-vector product P x")
+    // Elemen ke-i = baris i dari P dikali vektor x.
+    std::array::from_fn(|i| (0..N).map(|j| transition[i][j] * distribution[j]).sum())
 }
 
 /// Find a stationary distribution of a two-state chain by power iteration.
 /// A chain with two absorbing states keeps the uniform starting distribution.
 pub fn stationary(transition: Transition) -> Distribution {
-    let _ = transition;
-    todo!("Implement power iteration for the stationary distribution")
+    // Power iteration dengan kuadrat berulang (P, P^2, P^4, ...) agar rantai lambat tetap konvergen.
+    let mut power = transition;
+    for _ in 0..64 {
+        let mut next = [[0.0; 2]; 2];
+        for source in 0..2 {
+            let column = advance([power[0][source], power[1][source]], power);
+            // Jumlah kolom dijaga 1 agar galat pembulatan tidak menumpuk.
+            let total = column[0] + column[1];
+            next[0][source] = column[0] / total;
+            next[1][source] = column[1] / total;
+        }
+        power = next;
+    }
+    advance([0.5, 0.5], power)
 }
 
 /// Sample a state and return the updated RNG seed along with the state index.
